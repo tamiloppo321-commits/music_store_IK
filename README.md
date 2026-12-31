@@ -35,6 +35,33 @@ flowchart TD
     Reject --> Response
 ```
 
+### Sequence: One Verified User Turn
+
+```mermaid
+sequenceDiagram
+    participant U as User (Browser)
+    participant G as Gradio UI (app.py)
+    participant SUP as Supervisor (graph.py, temp=0)
+    participant SUB as Specialist Agents
+    participant DB as Chinook DB (data/chinook.sqlite)
+    participant MEM as Memory & State (data/langgraph_*.sqlite)
+
+    U->>G: 1. Send query (e.g., "What was on my last invoice?")
+    G->>SUP: 2. graph.stream(input, thread_id)
+    SUP->>SUP: 3. AuthCheck: VERIFIED_CUSTOMER_ID found in State (skip HITL)
+    SUP->>SUB: 4. Route to Invoice Agent (with injected SystemMessage)
+    SUB->>DB: 5. Execute parameterized SQL (sqlalchemy.text())
+    DB-->>SUB: 6. Return exact invoice rows (JSON)
+    SUB-->>SUP: 7. Return tool-grounded response
+    SUP->>MEM: 8. Extract preferences (set-union) & save checkpoint
+    MEM-->>SUP: 9. Persisted
+    SUP-->>G: 10. Grounded final AIMessage
+    G-->>U: 11. Render assistant reply
+```
+
+> **Tip:** If you prefer embedding the generated PNG diagrams instead of (or alongside) Mermaid blocks, save them in an `assets/` folder and add:
+> `![Verified Turn Sequence](assets/verified_turn_sequence.png)`
+
 ### Core Components & Responsibilities
 
 | Component | File(s) | Responsibility |
